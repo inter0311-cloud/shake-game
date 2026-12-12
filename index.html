@@ -19,8 +19,10 @@
   h1 { margin: 0 0 2px; font-size: 24px; }
   .sub { margin: 0 0 8px; opacity: .75; font-size: 14px; }
 
-  .hud { display: flex; gap: 18px; align-items: baseline; justify-content: center; }
-  .hud div { min-width: 86px; }
+  .hud { display: flex; gap: 10px; align-items: baseline; justify-content: center; }
+  .hud div { min-width: 68px; }
+  .goalv { font-size: 22px; font-weight: 800; color: #8fd0ff; }
+  #fw { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
   .hud small { display: block; font-size: 11px; opacity: .6; margin-bottom: 1px; }
   .time { font-size: 24px; font-weight: 800; }
   .time.danger { color: #ff5e7e; animation: beat .5s infinite; }
@@ -76,11 +78,13 @@
 </head>
 <body>
   <div id="flash"></div>
+  <canvas id="fw"></canvas>
   <h1>💣 흔들어! 폭탄 팡팡</h1>
-  <p class="sub">심지가 다 타기 전에 최대한 많이 흔들어 최고 기록을 깨세요!</p>
+  <p class="sub">심지가 다 타기 전에 목표만큼 흔들어 폭탄을 멈추세요! 못 하면 쾅!</p>
   <div class="hud">
     <div><small>남은 시간</small><span class="time" id="time">10.0</span></div>
     <div><small>흔든 횟수</small><span class="score" id="score">0</span></div>
+    <div><small>🎯 목표</small><span class="goalv" id="goal">30</span></div>
     <div><small>🏆 최고 기록</small><span class="bestv" id="best">0</span></div>
   </div>
 
@@ -129,6 +133,9 @@
         fuse = $('fuse'), sparkPos = $('sparkPos'), mouth = $('mouth');
 
   const DURATION = 10;      // 게임 시간(초) = 심지가 다 타는 시간
+  const FIRST_GOAL = 30;    // 첫 판 목표: 30번 이상 흔들면 폭탄이 멈춘다 (이후엔 최고 기록 초과)
+  const goalEl = $('goal');
+  const needed = () => best === 0 ? FIRST_GOAL : best + 1;   // 폭탄을 멈추기 위해 필요한 횟수
   const THRESHOLD = 11;     // 흔들림 인식 기준 (낮을수록 쉬움)
   const COOLDOWN = 100;     // 연속 인식 방지(ms)
 
@@ -183,8 +190,8 @@
     // 시간이 갈수록 빠르고 크게 두근두근
     const speed = 220 - t * 140, amp = .03 + t * .07;
     pulse.style.transform = `scale(${1 + t * .12 + amp * Math.sin(now / speed * Math.PI)})`;
-    // 긴장한 표정
-    mouth.setAttribute('d', t > .7 ? 'M50 90 Q60 78 70 90 Q60 96 50 90' : t > .4 ? 'M50 88 Q60 86 70 88' : 'M50 88 Q60 82 70 88');
+    // 긴장한 표정 (목표를 달성한 동안에는 웃는 얼굴 — refreshHud 가 정함)
+    if (score < needed()) mouth.setAttribute('d', t > .7 ? 'M50 90 Q60 78 70 90 Q60 96 50 90' : t > .4 ? 'M50 88 Q60 86 70 88' : 'M50 88 Q60 82 70 88');
   }
 
   function resetBomb() {
@@ -197,17 +204,18 @@
   // ---- 화면 갱신 ----
   function refreshHud() {
     scoreEl.textContent = score;
+    const goal = needed(), safe = score >= goal;       // safe = 지금 상태면 폭탄이 멈춘다
     const beating = best > 0 && score > best;
+    goalEl.textContent = goal;
     bestEl.textContent = beating ? score : best;
     bestEl.classList.toggle('record', beating);
-    meterEl.classList.toggle('record', beating);
-    const goal = best || 20;
+    meterEl.classList.toggle('record', safe);
     barEl.style.width = Math.min(100, score / goal * 100) + '%';
+    mouth.setAttribute('d', safe ? 'M48 84 Q60 98 72 84' : 'M50 88 Q60 82 70 88');
     if (playing) {
-      msgEl.textContent = best === 0 ? '흔들어 흔들어!! 💪'
-        : beating ? '🎉 신기록 갱신 중! 계속 흔들어!'
-        : score === best ? '동점! 한 번만 더!'
-        : `최고 기록까지 ${best - score}번 남았어요`;
+      msgEl.textContent = safe
+        ? (best === 0 ? '✅ 목표 달성! 이대로 버티면 폭탄이 멈춰요' : '🎉 신기록 달성! 계속 흔들어 기록을 더 올려요')
+        : `폭탄을 멈추려면 ${goal - score}번 더!`;
     }
   }
 
@@ -264,7 +272,7 @@
     startBtn.disabled = false;
     if (!listening) { msgEl.textContent = '센서 권한이 없어요. 아래 탭 버튼으로 해볼 수 있어요.'; tapBtn.hidden = false; }
 
-    score = 0; startBtn.hidden = true;
+    score = 0; startBtn.hidden = true; sparks = [];
     timeEl.textContent = DURATION.toFixed(1);
     refreshHud(); resetBomb();
     for (let n = 3; n > 0; n--) { msgEl.textContent = `${n}…`; beep(440, 120); buzz(40); await sleep(1000); }
@@ -295,23 +303,79 @@
   function finish() {
     playing = false;
     timeEl.textContent = '0.0'; timeEl.classList.remove('danger'); pulse.classList.remove('danger');
-    // 쾅! 폭발
-    boom.classList.remove('go'); void boom.getBoundingClientRect(); boom.classList.add('go');
-    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
-    bomb.style.visibility = 'hidden'; sparkPos.setAttribute('transform', 'translate(-99 -99)');
-    confetti(); boomSound(); buzz([150, 50, 300]);
+    sparkPos.setAttribute('transform', 'translate(-99 -99)');
 
-    const prev = best;
+    const goal = needed(), prev = best, success = score >= goal;
     let text;
-    if (score > best) { best = score; localStorage.setItem('bomb-best-shakes', best);
-      text = prev ? `🎉 신기록! ${score}번 (이전 ${prev}번)` : `🎉 첫 기록! ${score}번`; }
-    else if (score === best) text = `동점! ${score}번 — 한 번 더 하면 깰 수 있어요`;
-    else text = `${score}번 — 최고 기록 ${best}번까지 ${best - score}번 모자라요`;
+    if (success) {
+      // 🎆 폭탄 해제! 폭탄 대신 폭죽이 터진다
+      fuse.style.strokeDasharray = `0 ${FUSE_LEN}`;
+      bomb.querySelector('.body').style.fill = '#2f9e5b';
+      mouth.setAttribute('d', 'M48 84 Q60 98 72 84');
+      pulse.style.transform = '';
+      fireworks();
+      best = score; localStorage.setItem('bomb-best-shakes', best);
+      text = prev ? `🎆 신기록! ${score}번 (이전 ${prev}번) — 폭탄 해제!` : `🎆 폭탄 해제! ${score}번 — 이제 ${score + 1}번 이상이어야 멈춰요`;
+    } else {
+      // 💥 쾅! 폭탄이 터진다
+      boom.classList.remove('go'); void boom.getBoundingClientRect(); boom.classList.add('go');
+      flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+      document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
+      bomb.style.visibility = 'hidden';
+      confetti(); boomSound(); buzz([150, 50, 300]);
+      text = prev === 0 ? `💥 쾅! ${score}번… 첫 목표는 ${FIRST_GOAL}번이에요`
+        : score === prev ? `💥 쾅! 동점으로는 안 돼요 — ${goal}번 이상!`
+        : `💥 쾅! ${score}번 — 폭탄을 멈추려면 ${goal}번이 필요했어요`;
+    }
     msgEl.textContent = text;
-    bestEl.textContent = best; bestEl.classList.remove('record'); meterEl.classList.remove('record');
-    barEl.style.width = Math.min(100, score / best * 100) + '%';
+    bestEl.textContent = best; bestEl.classList.remove('record'); meterEl.classList.toggle('record', success);
+    goalEl.textContent = needed();
+    barEl.style.width = Math.min(100, score / goal * 100) + '%';
     startBtn.textContent = '다시 도전'; startBtn.hidden = false;
+  }
+
+  // ---- 🎆 폭죽 (캔버스) ----
+  const fw = $('fw'), fx = fw.getContext('2d');
+  let sparks = [], fwUntil = 0, fwOn = false;
+  function crackle() {
+    try {
+      const c = ctx(), len = c.sampleRate * .15, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = buf; f.type = 'highpass'; f.frequency.value = 1500; g.gain.value = .5;
+      s.connect(f).connect(g).connect(c.destination); s.start();
+      beep(900 + Math.random() * 500, 120, 'sine', .08);
+    } catch (e) {}
+  }
+  function burst(x, y) {
+    const hue = Math.random() * 360;
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 5.5;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, hue: hue + Math.random() * 40 });
+    }
+  }
+  function fireworks() {
+    fw.width = innerWidth; fw.height = innerHeight; sparks = [];
+    let n = 0;
+    const iv = setInterval(() => {
+      burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .45));
+      crackle(); buzz(35);
+      if (++n >= 8) clearInterval(iv);
+    }, 330);
+    fwUntil = performance.now() + 8 * 330 + 1500;
+    buzz([60, 40, 60, 40, 120]);
+    if (!fwOn) { fwOn = true; requestAnimationFrame(fwLoop); }
+  }
+  function fwLoop(now) {
+    fx.clearRect(0, 0, fw.width, fw.height);
+    sparks = sparks.filter(p => p.life > 0);
+    for (const p of sparks) {
+      p.vy += .06; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.life -= .011;
+      fx.fillStyle = `hsla(${p.hue},100%,62%,${Math.max(p.life, 0)})`;
+      fx.beginPath(); fx.arc(p.x, p.y, 2.6, 0, 7); fx.fill();
+    }
+    if (sparks.length || now < fwUntil) requestAnimationFrame(fwLoop);
+    else { fwOn = false; fx.clearRect(0, 0, fw.width, fw.height); }
   }
 
   function confetti() {
@@ -333,7 +397,7 @@
   tapBtn.addEventListener('click', () => hit());
   window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); hit(); } });
   if (!('DeviceMotionEvent' in window)) { tapBtn.hidden = false; msgEl.textContent = '센서가 없는 기기라 탭으로 플레이해요.'; }
-  resetBomb();
+  resetBomb(); refreshHud();
 })();
 </script>
 </body>
