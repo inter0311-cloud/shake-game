@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b1033">
+<title>흔들어! 10초 챌린지</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; }
+  body {
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: radial-gradient(circle at 50% 30%, #3b1f7a, #1b1033 70%);
+    color: #fff; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 20px;
+    user-select: none; -webkit-user-select: none;
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { margin: 0 0 18px; opacity: .75; font-size: 14px; }
+  .time { font-size: 18px; opacity: .85; height: 24px; }
+  .score { font-size: 96px; font-weight: 800; line-height: 1.1; transition: transform .08s; }
+  .score.pop { transform: scale(1.18); }
+  .meter { width: min(80vw, 320px); height: 14px; border-radius: 7px; background: #ffffff22; overflow: hidden; margin: 10px 0 22px; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd34e, #ff5e7e); transition: width .08s; }
+  button {
+    font: inherit; font-size: 20px; font-weight: 700; color: #1b1033; background: #ffd34e;
+    border: 0; border-radius: 999px; padding: 14px 36px; margin: 6px; cursor: pointer;
+  }
+  button.ghost { background: #ffffff22; color: #fff; font-size: 15px; font-weight: 500; padding: 10px 22px; }
+  .msg { min-height: 44px; font-size: 15px; opacity: .85; max-width: 320px; }
+  .best { margin-top: 14px; font-size: 14px; opacity: .7; }
+  .ball { position: fixed; top: 50%; left: 50%; width: 22px; height: 22px; border-radius: 50%;
+    background: #ffd34e55; pointer-events: none; transition: transform .05s linear; }
+  body.shake { animation: jig .12s; }
+  @keyframes jig { 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+</style>
+</head>
+<body>
+  <div class="ball" id="ball"></div>
+  <h1>📱 흔들어! 10초 챌린지</h1>
+  <p class="sub">휴대폰을 힘껏 흔들어 점수를 올리세요</p>
+  <div class="time" id="time">&nbsp;</div>
+  <div class="score" id="score">0</div>
+  <div class="meter"><i id="bar"></i></div>
+  <div class="msg" id="msg">시작 버튼을 누르고 흔들 준비!</div>
+  <button id="start">시작</button>
+  <button class="ghost" id="tap" hidden>흔들기 대신 탭 (PC용)</button>
+  <div class="best" id="best"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const scoreEl = $('score'), timeEl = $('time'), msgEl = $('msg'), barEl = $('bar'),
+        startBtn = $('start'), tapBtn = $('tap'), bestEl = $('best'), ball = $('ball');
+
+  const DURATION = 10;           // 게임 시간(초)
+  const THRESHOLD = 18;          // 흔들림 세기 기준 (m/s²)
+  const COOLDOWN = 140;          // 한 번 흔들림 인식 후 대기(ms)
+
+  let playing = false, score = 0, endAt = 0, lastHit = 0, timer = null, sensorOK = false;
+  let audioCtx = null;
+  let best = Number(localStorage.getItem('shake-best') || 0);
+  showBest();
+
+  function showBest() { bestEl.textContent = best ? `🏆 내 최고 기록: ${best}회` : ''; }
+
+  // ---- 소리 ----
+  function beep(freq = 520, ms = 70) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(.15, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + ms / 1000);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + ms / 1000);
+    } catch (e) {}
+  }
+
+  // ---- 진동 ----
+  function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
+
+  // ---- 점수 ----
+  function hit(strength = 1) {
+    if (!playing) return;
+    const now = performance.now();
+    if (now - lastHit < COOLDOWN) return;
+    lastHit = now;
+    score++;
+    scoreEl.textContent = score;
+    scoreEl.classList.add('pop');
+    setTimeout(() => scoreEl.classList.remove('pop'), 80);
+    document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+    barEl.style.width = Math.min(100, strength * 100) + '%';
+    buzz(30);
+    beep(380 + Math.min(score, 40) * 14);
+  }
+
+  // ---- 흔들기 감지 (devicemotion) ----
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity || e.acceleration;
+    if (!a || a.x == null) return;
+    sensorOK = true;
+    // 중력(약 9.8) 을 빼고 순간 움직임 크기만 본다
+    const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    const delta = Math.abs(mag - 9.8);
+    if (playing) {
+      if (delta > THRESHOLD) hit(delta / (THRESHOLD * 2));
+      else barEl.style.width = Math.min(100, delta / THRESHOLD * 60) + '%';
+    }
+  }
+
+  // ---- 기울기 (deviceorientation) : 배경 공이 기울기를 따라 움직임 ----
+  function onTilt(e) {
+    const x = Math.max(-45, Math.min(45, e.gamma || 0)) / 45;
+    const y = Math.max(-45, Math.min(45, e.beta ? e.beta - 40 : 0)) / 45;
+    ball.style.transform = `translate(${x * 40}vw, ${y * 40}vh)`;
+  }
+
+  async function askPermission() {
+    // iOS 13+ 는 사용자 터치 후 센서 권한을 직접 물어봐야 한다
+    const DM = window.DeviceMotionEvent, DO = window.DeviceOrientationEvent;
+    try {
+      if (DM && typeof DM.requestPermission === 'function') {
+        const r = await DM.requestPermission();
+        if (r !== 'granted') return false;
+        if (DO && typeof DO.requestPermission === 'function') await DO.requestPermission();
+      }
+    } catch (e) { return false; }
+    window.addEventListener('devicemotion', onMotion);
+    window.addEventListener('deviceorientation', onTilt);
+    return true;
+  }
+
+  // ---- 게임 흐름 ----
+  async function start() {
+    startBtn.disabled = true;
+    const ok = await askPermission();
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    startBtn.disabled = false;
+    if (!ok) { msgEl.textContent = '센서 권한이 거부됐어요. 아래 탭 버튼으로 해볼 수 있어요.'; tapBtn.hidden = false; }
+
+    score = 0; scoreEl.textContent = 0; barEl.style.width = 0;
+    startBtn.hidden = true;
+    msgEl.textContent = '3초 뒤 시작!';
+    for (let n = 3; n > 0; n--) { timeEl.textContent = n; beep(440, 120); buzz(40); await sleep(1000); }
+    beep(880, 250); buzz([80, 40, 80]);
+    playing = true; endAt = performance.now() + DURATION * 1000;
+    msgEl.textContent = '흔들어 흔들어!!';
+    // 센서가 없는 기기(PC) 는 탭 버튼을 보여준다
+    setTimeout(() => { if (playing && !sensorOK) tapBtn.hidden = false; }, 600);
+    timer = setInterval(tick, 50);
+  }
+
+  function tick() {
+    const left = Math.max(0, endAt - performance.now());
+    timeEl.textContent = `남은 시간 ${(left / 1000).toFixed(1)}초`;
+    if (left <= 0) finish();
+  }
+
+  function finish() {
+    clearInterval(timer); playing = false;
+    timeEl.textContent = '끝!';
+    barEl.style.width = 0;
+    buzz([200, 80, 200]); beep(300, 400);
+    let text = `${score}회! `;
+    if (score > best) { best = score; localStorage.setItem('shake-best', best); text += '🎉 새 기록!'; }
+    else text += score >= 40 ? '대단해요 💪' : score >= 20 ? '좋아요 👍' : '조금 더 세게!';
+    msgEl.textContent = text; showBest();
+    startBtn.textContent = '다시 하기'; startBtn.hidden = false;
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  startBtn.addEventListener('click', start);
+  tapBtn.addEventListener('click', () => hit(.6));
+  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); hit(.6); } });
+
+  if (!('DeviceMotionEvent' in window)) { tapBtn.hidden = false; msgEl.textContent = '이 기기는 흔들기 센서가 없어 탭으로 플레이해요.'; }
+})();
+</script>
+</body>
+</html>
