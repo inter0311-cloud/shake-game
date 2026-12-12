@@ -14,31 +14,42 @@
     color: #fff; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; padding: 16px;
     user-select: none; -webkit-user-select: none;
+    transition: background-color .3s;
   }
   h1 { margin: 0 0 2px; font-size: 24px; }
   .sub { margin: 0 0 8px; opacity: .75; font-size: 14px; }
-  .hud { display: flex; gap: 28px; align-items: baseline; justify-content: center; }
-  .time { font-size: 18px; opacity: .9; min-width: 110px; }
-  .score { font-size: 26px; font-weight: 800; color: #ffd34e; }
-  .score.pop { animation: pop .25s; }
-  @keyframes pop { 50% { transform: scale(1.35); } }
+
+  .hud { display: flex; gap: 18px; align-items: baseline; justify-content: center; }
+  .hud div { min-width: 86px; }
+  .hud small { display: block; font-size: 11px; opacity: .6; margin-bottom: 1px; }
+  .time { font-size: 24px; font-weight: 800; }
+  .time.danger { color: #ff5e7e; animation: beat .5s infinite; }
+  .score { font-size: 28px; font-weight: 800; color: #ffd34e; }
+  .score.pop { animation: pop .18s; }
+  .bestv { font-size: 20px; font-weight: 700; opacity: .9; }
+  .bestv.record { color: #7dffb0; }
+  @keyframes pop { 50% { transform: scale(1.3); } }
+  @keyframes beat { 50% { transform: scale(1.18); } }
 
   /* 폭탄 무대 */
-  .stage { position: relative; width: min(78vw, 300px); height: min(78vw, 300px); margin: 6px 0; }
+  .stage { position: relative; width: min(78vw, 300px); height: min(78vw, 300px); margin: 8px 0; }
   #bombWrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     transition: transform .12s ease-out; }
-  #bomb { width: 70%; height: 70%; transition: transform .1s; filter: drop-shadow(0 8px 14px #0008); }
-  #bomb .body { fill: #2a2a35; transition: fill .15s; }
-  .wiggle { animation: wig .18s; }
-  @keyframes wig { 20% { transform: rotate(-10deg) } 60% { transform: rotate(10deg) } }
-  .spark { transform-origin: 78px 28px; animation: flick .18s infinite alternate; }
-  @keyframes flick { from { transform: scale(.8) } to { transform: scale(1.3) } }
+  #pulse { width: 78%; height: 78%; }
+  #pulse.danger { animation: glow .5s infinite; }
+  @keyframes glow { 50% { filter: drop-shadow(0 0 22px #ff2a2a); } }
+  #bomb { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px #0008); }
+  #bomb .body { fill: #2a2a35; }
+  .wiggle { animation: wig .16s; }
+  @keyframes wig { 20% { transform: rotate(-9deg) } 60% { transform: rotate(9deg) } }
+  .spark { transform-origin: 0 0; animation: flick .14s infinite alternate; }
+  @keyframes flick { from { transform: scale(.75) } to { transform: scale(1.3) } }
   .arrive { animation: arrive .35s cubic-bezier(.2,1.6,.4,1); }
   @keyframes arrive { from { transform: scale(0) } to { transform: scale(1) } }
 
   /* 폭발 그림 */
   #boom { position: absolute; inset: -20%; pointer-events: none; opacity: 0; }
-  #boom.go { animation: boom .6s ease-out; }
+  #boom.go { animation: boom .7s ease-out; }
   @keyframes boom {
     0% { opacity: 1; transform: scale(.2) rotate(0); }
     35% { opacity: 1; transform: scale(1.05) rotate(10deg); }
@@ -46,48 +57,53 @@
   }
   .debris { position: absolute; left: 50%; top: 50%; font-size: 26px; pointer-events: none; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-  #flash.go { animation: flash .35s ease-out; }
-  @keyframes flash { 0% { opacity: .75 } 100% { opacity: 0 } }
-  body.quake { animation: quake .35s; }
-  @keyframes quake { 20% { transform: translate(-8px, 5px) } 40% { transform: translate(8px,-5px) }
+  #flash.go { animation: flash .4s ease-out; }
+  @keyframes flash { 0% { opacity: .8 } 100% { opacity: 0 } }
+  body.quake { animation: quake .4s; }
+  @keyframes quake { 20% { transform: translate(-9px, 5px) } 40% { transform: translate(9px,-5px) }
                      60% { transform: translate(-6px,-4px) } 80% { transform: translate(5px, 4px) } }
 
-  .meter { width: min(70vw, 280px); height: 12px; border-radius: 6px; background: #ffffff22; overflow: hidden; margin: 6px 0 10px; }
+  .meter { position: relative; width: min(70vw, 280px); height: 12px; border-radius: 6px; background: #ffffff22; overflow: hidden; margin: 6px 0 10px; }
   .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd34e, #ff5e7e); transition: width .1s; }
-  .msg { min-height: 40px; font-size: 16px; max-width: 320px; }
+  .meter.record i { background: linear-gradient(90deg, #7dffb0, #ffd34e); }
+  .msg { min-height: 44px; font-size: 16px; max-width: 320px; }
   button {
     font: inherit; font-size: 20px; font-weight: 700; color: #1b1033; background: #ffd34e;
     border: 0; border-radius: 999px; padding: 13px 40px; margin: 4px; cursor: pointer;
   }
   button.ghost { background: #ffffff22; color: #fff; font-size: 15px; font-weight: 500; padding: 10px 22px; }
-  .best { margin-top: 8px; font-size: 14px; opacity: .75; min-height: 20px; }
 </style>
 </head>
 <body>
   <div id="flash"></div>
   <h1>💣 흔들어! 폭탄 팡팡</h1>
-  <p class="sub">폰을 흔들어 폭탄을 터뜨리세요 (4번이면 팡!)</p>
+  <p class="sub">심지가 다 타기 전에 최대한 많이 흔들어 최고 기록을 깨세요!</p>
   <div class="hud">
-    <div class="time" id="time">10.0초</div>
-    <div class="score" id="score">💥 0개</div>
+    <div><small>남은 시간</small><span class="time" id="time">10.0</span></div>
+    <div><small>흔든 횟수</small><span class="score" id="score">0</span></div>
+    <div><small>🏆 최고 기록</small><span class="bestv" id="best">0</span></div>
   </div>
 
   <div class="stage">
     <div id="bombWrap">
-      <!-- 폭탄 그림 (SVG) -->
-      <svg id="bomb" viewBox="0 0 120 120" aria-label="폭탄">
-        <rect x="50" y="12" width="26" height="16" rx="4" fill="#555a6b"/>
-        <path d="M70 14 Q86 4 92 20" stroke="#c89b5a" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <g class="spark">
-          <polygon points="92,8 96,16 105,15 99,22 104,30 95,26 89,33 90,24 82,20 91,17" fill="#ffd34e"/>
-          <circle cx="94" cy="21" r="4" fill="#fff6c8"/>
-        </g>
-        <circle class="body" cx="60" cy="70" r="40"/>
-        <ellipse cx="46" cy="54" rx="11" ry="7" fill="#ffffff44" transform="rotate(-35 46 54)"/>
-        <g fill="#fff"><circle cx="48" cy="72" r="5"/><circle cx="72" cy="72" r="5"/></g>
-        <g fill="#111"><circle cx="49" cy="73" r="2.4"/><circle cx="73" cy="73" r="2.4"/></g>
-        <path d="M50 88 Q60 82 70 88" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-      </svg>
+      <div id="pulse">
+        <!-- 폭탄 그림 (SVG): 심지가 10초 타이머 -->
+        <svg id="bomb" viewBox="0 -10 140 130" aria-label="폭탄">
+          <path id="fuse" d="M63 14 C66 0 88 -4 96 8 S112 26 126 14" stroke="#c89b5a" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <rect x="50" y="12" width="26" height="16" rx="4" fill="#555a6b"/>
+          <circle class="body" cx="60" cy="70" r="40"/>
+          <ellipse cx="46" cy="54" rx="11" ry="7" fill="#ffffff44" transform="rotate(-35 46 54)"/>
+          <g fill="#fff"><circle cx="48" cy="72" r="5"/><circle cx="72" cy="72" r="5"/></g>
+          <g fill="#111"><circle id="pupL" cx="49" cy="73" r="2.4"/><circle id="pupR" cx="73" cy="73" r="2.4"/></g>
+          <path id="mouth" d="M50 88 Q60 82 70 88" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g id="sparkPos">
+            <g class="spark">
+              <polygon points="0,-12 4,-4 13,-5 7,2 12,10 3,6 -3,13 -2,4 -10,0 -1,-3" fill="#ffd34e"/>
+              <circle r="4" fill="#fff6c8"/>
+            </g>
+          </g>
+        </svg>
+      </div>
     </div>
     <!-- 폭발 그림 (SVG) -->
     <svg id="boom" viewBox="0 0 200 200" aria-hidden="true">
@@ -99,29 +115,28 @@
     </svg>
   </div>
 
-  <div class="meter"><i id="bar"></i></div>
+  <div class="meter" id="meter"><i id="bar"></i></div>
   <div class="msg" id="msg">시작을 누르고 폰을 흔들 준비!</div>
   <button id="start">시작</button>
   <button class="ghost" id="tap" hidden>흔들기 대신 탭 (PC용)</button>
-  <div class="best" id="best"></div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const scoreEl = $('score'), timeEl = $('time'), msgEl = $('msg'), barEl = $('bar'),
+  const scoreEl = $('score'), timeEl = $('time'), msgEl = $('msg'), barEl = $('bar'), meterEl = $('meter'),
         startBtn = $('start'), tapBtn = $('tap'), bestEl = $('best'),
-        bomb = $('bomb'), bombWrap = $('bombWrap'), boom = $('boom'), flash = $('flash');
+        bomb = $('bomb'), pulse = $('pulse'), bombWrap = $('bombWrap'), boom = $('boom'), flash = $('flash'),
+        fuse = $('fuse'), sparkPos = $('sparkPos'), mouth = $('mouth');
 
-  const DURATION = 10;      // 게임 시간(초)
-  const HITS_TO_POP = 4;    // 폭탄 하나를 터뜨리는 데 필요한 흔들기 수 (쉽게!)
+  const DURATION = 10;      // 게임 시간(초) = 심지가 다 타는 시간
   const THRESHOLD = 11;     // 흔들림 인식 기준 (낮을수록 쉬움)
-  const COOLDOWN = 110;     // 연속 인식 방지(ms)
+  const COOLDOWN = 100;     // 연속 인식 방지(ms)
 
-  let playing = false, popped = 0, charge = 0, endAt = 0, lastHit = 0, timer = null, sensorOK = false;
+  const FUSE_LEN = fuse.getTotalLength();
+  let playing = false, score = 0, endAt = 0, startAt = 0, lastHit = 0, nextTick = 0, sensorOK = false;
   let audioCtx = null;
-  let best = Number(localStorage.getItem('bomb-best') || 0);
-  showBest();
-  function showBest() { bestEl.textContent = best ? `🏆 내 최고 기록: 폭탄 ${best}개` : ''; }
+  let best = Number(localStorage.getItem('bomb-best-shakes') || 0);
+  bestEl.textContent = best;
 
   // ---- 소리 ----
   function ctx() {
@@ -141,73 +156,73 @@
   }
   function boomSound() {          // 노이즈 + 낮은 울림 = 폭발음
     try {
-      const c = ctx(), len = c.sampleRate * .5, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      const c = ctx(), len = c.sampleRate * .6, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
       const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
-      s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = .7;
+      s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = .8;
       s.connect(f).connect(g).connect(c.destination); s.start();
       const o = c.createOscillator(), og = c.createGain();
-      o.frequency.setValueAtTime(140, c.currentTime); o.frequency.exponentialRampToValueAtTime(40, c.currentTime + .4);
-      og.gain.setValueAtTime(.5, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .45);
-      o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .45);
+      o.frequency.setValueAtTime(140, c.currentTime); o.frequency.exponentialRampToValueAtTime(40, c.currentTime + .5);
+      og.gain.setValueAtTime(.5, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .55);
+      o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .55);
     } catch (e) {}
   }
 
   // ---- 진동 ----
   function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
 
-  // ---- 폭탄 상태 ----
-  function paintBomb() {
-    const t = charge / HITS_TO_POP;                      // 0 → 1
-    const r = Math.round(42 + t * 190), g = Math.round(42 - t * 12), b = Math.round(53 - t * 25);
+  // ---- 폭탄(타이머) 그리기: t = 0(방금 시작) → 1(폭발) ----
+  function paintBomb(t, now = 0) {
+    const r = Math.round(42 + t * 190), g = Math.round(42 - t * 14), b = Math.round(53 - t * 25);
     bomb.querySelector('.body').style.fill = `rgb(${r},${g},${b})`;
-    bomb.style.transform = `scale(${1 + t * .22})`;
-    barEl.style.width = (t * 100) + '%';
+    // 심지가 점점 짧아지고, 불꽃이 심지 끝을 따라 내려온다
+    const remain = FUSE_LEN * (1 - t);
+    fuse.style.strokeDasharray = `${remain} ${FUSE_LEN}`;
+    const p = fuse.getPointAtLength(remain);
+    sparkPos.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    // 시간이 갈수록 빠르고 크게 두근두근
+    const speed = 220 - t * 140, amp = .03 + t * .07;
+    pulse.style.transform = `scale(${1 + t * .12 + amp * Math.sin(now / speed * Math.PI)})`;
+    // 긴장한 표정
+    mouth.setAttribute('d', t > .7 ? 'M50 90 Q60 78 70 90 Q60 96 50 90' : t > .4 ? 'M50 88 Q60 86 70 88' : 'M50 88 Q60 82 70 88');
   }
-  function newBomb() {
-    charge = 0; paintBomb();
+
+  function resetBomb() {
+    paintBomb(0, 0);
+    pulse.style.transform = ''; pulse.classList.remove('danger'); timeEl.classList.remove('danger');
+    bomb.style.visibility = 'visible';
     bomb.classList.remove('arrive'); void bomb.getBoundingClientRect(); bomb.classList.add('arrive');
   }
 
-  function explode() {
-    popped++;
-    scoreEl.textContent = `💥 ${popped}개`;
-    scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop');
-    // 폭발 그림
-    boom.classList.remove('go'); void boom.getBoundingClientRect(); boom.classList.add('go');
-    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
-    bomb.style.visibility = 'hidden';
-    confetti();
-    boomSound(); buzz([120, 40, 220]);
-    setTimeout(() => { bomb.style.visibility = 'visible'; if (playing) newBomb(); }, 380);
-  }
-
-  function confetti() {
-    const stage = document.querySelector('.stage');
-    const icons = ['🔥', '✨', '⭐', '💫', '🧨'];
-    for (let i = 0; i < 12; i++) {
-      const el = document.createElement('div');
-      el.className = 'debris'; el.textContent = icons[i % icons.length];
-      const ang = (Math.PI * 2 * i) / 12 + Math.random() * .4, dist = 110 + Math.random() * 80;
-      stage.appendChild(el);
-      el.animate([
-        { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
-        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(1.2) rotate(240deg)`, opacity: 0 }
-      ], { duration: 650 + Math.random() * 250, easing: 'ease-out' }).onfinish = () => el.remove();
+  // ---- 화면 갱신 ----
+  function refreshHud() {
+    scoreEl.textContent = score;
+    const beating = best > 0 && score > best;
+    bestEl.textContent = beating ? score : best;
+    bestEl.classList.toggle('record', beating);
+    meterEl.classList.toggle('record', beating);
+    const goal = best || 20;
+    barEl.style.width = Math.min(100, score / goal * 100) + '%';
+    if (playing) {
+      msgEl.textContent = best === 0 ? '흔들어 흔들어!! 💪'
+        : beating ? '🎉 신기록 갱신 중! 계속 흔들어!'
+        : score === best ? '동점! 한 번만 더!'
+        : `최고 기록까지 ${best - score}번 남았어요`;
     }
   }
 
   // ---- 흔들기 ----
-  function hit(strength = 1) {
+  function hit() {
     if (!playing) return;
     const now = performance.now();
     if (now - lastHit < COOLDOWN) return;
     lastHit = now;
-    charge++;
+    score++;
+    scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop');
     bomb.classList.remove('wiggle'); void bomb.getBoundingClientRect(); bomb.classList.add('wiggle');
-    if (charge >= HITS_TO_POP) { explode(); }
-    else { paintBomb(); buzz(30); beep(300 + charge * 120); }
+    refreshHud();
+    buzz(25);
+    beep(260 + Math.min(score, 60) * 9, 50, 'triangle', .1);
   }
 
   function onMotion(e) {
@@ -240,46 +255,85 @@
 
   // ---- 게임 흐름 ----
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let listening = false;
 
   async function start() {
     startBtn.disabled = true;
-    const ok = await askPermission();
+    if (!listening) { listening = await askPermission(); }
     ctx();
     startBtn.disabled = false;
-    if (!ok) { msgEl.textContent = '센서 권한이 없어요. 아래 탭 버튼으로 해볼 수 있어요.'; tapBtn.hidden = false; }
+    if (!listening) { msgEl.textContent = '센서 권한이 없어요. 아래 탭 버튼으로 해볼 수 있어요.'; tapBtn.hidden = false; }
 
-    popped = 0; scoreEl.textContent = '💥 0개'; timeEl.textContent = '10.0초';
-    startBtn.hidden = true; newBomb();
+    score = 0; startBtn.hidden = true;
+    timeEl.textContent = DURATION.toFixed(1);
+    refreshHud(); resetBomb();
     for (let n = 3; n > 0; n--) { msgEl.textContent = `${n}…`; beep(440, 120); buzz(40); await sleep(1000); }
     beep(880, 250); buzz([80, 40, 80]);
-    playing = true; endAt = performance.now() + DURATION * 1000;
-    msgEl.textContent = '흔들어 흔들어!! 💪';
+    playing = true; startAt = performance.now(); endAt = startAt + DURATION * 1000; nextTick = startAt + 1000;
+    refreshHud();
     setTimeout(() => { if (playing && !sensorOK) tapBtn.hidden = false; }, 600);
-    timer = setInterval(tick, 50);
+    requestAnimationFrame(frame);
   }
 
-  function tick() {
-    const left = Math.max(0, endAt - performance.now());
-    timeEl.textContent = `${(left / 1000).toFixed(1)}초`;
-    if (left <= 0) finish();
+  function frame(now) {
+    if (!playing) return;
+    const left = Math.max(0, endAt - now);
+    const t = 1 - left / (DURATION * 1000);
+    paintBomb(t, now);
+    timeEl.textContent = (left / 1000).toFixed(1);
+    const danger = left <= 3000;
+    timeEl.classList.toggle('danger', danger); pulse.classList.toggle('danger', danger);
+    if (now >= nextTick) {                       // 째깍! (마지막 3초는 더 빠르게)
+      beep(danger ? 980 : 700, 45, 'square', .08);
+      if (danger) buzz(25);
+      nextTick += danger ? 500 : 1000;
+    }
+    if (left <= 0) return finish();
+    requestAnimationFrame(frame);
   }
 
   function finish() {
-    clearInterval(timer); playing = false;
-    timeEl.textContent = '끝!';
-    barEl.style.width = 0;
-    buzz([200, 80, 200]); beep(300, 400, 'sawtooth');
-    let text = `폭탄 ${popped}개 폭파! `;
-    if (popped > best) { best = popped; localStorage.setItem('bomb-best', best); text += '🎉 새 기록!'; }
-    else text += popped >= 8 ? '폭파 전문가 🧨' : popped >= 4 ? '잘했어요 👍' : '다음엔 더 팡팡!';
-    msgEl.textContent = text; showBest();
-    startBtn.textContent = '다시 하기'; startBtn.hidden = false;
+    playing = false;
+    timeEl.textContent = '0.0'; timeEl.classList.remove('danger'); pulse.classList.remove('danger');
+    // 쾅! 폭발
+    boom.classList.remove('go'); void boom.getBoundingClientRect(); boom.classList.add('go');
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
+    bomb.style.visibility = 'hidden'; sparkPos.setAttribute('transform', 'translate(-99 -99)');
+    confetti(); boomSound(); buzz([150, 50, 300]);
+
+    const prev = best;
+    let text;
+    if (score > best) { best = score; localStorage.setItem('bomb-best-shakes', best);
+      text = prev ? `🎉 신기록! ${score}번 (이전 ${prev}번)` : `🎉 첫 기록! ${score}번`; }
+    else if (score === best) text = `동점! ${score}번 — 한 번 더 하면 깰 수 있어요`;
+    else text = `${score}번 — 최고 기록 ${best}번까지 ${best - score}번 모자라요`;
+    msgEl.textContent = text;
+    bestEl.textContent = best; bestEl.classList.remove('record'); meterEl.classList.remove('record');
+    barEl.style.width = Math.min(100, score / best * 100) + '%';
+    startBtn.textContent = '다시 도전'; startBtn.hidden = false;
+  }
+
+  function confetti() {
+    const stage = document.querySelector('.stage');
+    const icons = ['🔥', '✨', '⭐', '💫', '🧨'];
+    for (let i = 0; i < 14; i++) {
+      const el = document.createElement('div');
+      el.className = 'debris'; el.textContent = icons[i % icons.length];
+      const ang = (Math.PI * 2 * i) / 14 + Math.random() * .4, dist = 110 + Math.random() * 90;
+      stage.appendChild(el);
+      el.animate([
+        { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(1.2) rotate(240deg)`, opacity: 0 }
+      ], { duration: 700 + Math.random() * 300, easing: 'ease-out' }).onfinish = () => el.remove();
+    }
   }
 
   startBtn.addEventListener('click', start);
   tapBtn.addEventListener('click', () => hit());
   window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); hit(); } });
   if (!('DeviceMotionEvent' in window)) { tapBtn.hidden = false; msgEl.textContent = '센서가 없는 기기라 탭으로 플레이해요.'; }
+  resetBomb();
 })();
 </script>
 </body>
